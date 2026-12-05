@@ -53,7 +53,7 @@ jobs:
             local block="$1"
             local channel url version md5 sha256 tag
 
-            if grep -qi "beta" <<<"$block"; then
+            if grep -qiE "\b(beta|rc|alpha)\b" <<<"$block"; then
               channel="beta"
             else
               channel="stable"
