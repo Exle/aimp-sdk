@@ -6,6 +6,7 @@ interface
 
 uses
   AIMPCustomPlugin,
+  apiCore,
   apiPlugin,
   apiTypes;
 

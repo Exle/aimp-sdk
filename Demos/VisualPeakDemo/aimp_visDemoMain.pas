@@ -15,11 +15,14 @@ uses
   SysUtils,
   // SDK
   apiCore,
+  apiGUI,
+  apiMenu,
   apiObjects,
   apiPlugin,
-  apiVisuals,
   apiTypes,
+  apiVisuals,
   apiWrappers,
+  apiWrappersGUI,
   AIMPCustomPlugin;
 
 type
@@ -36,26 +39,32 @@ type
   { TVisualization }
 
   TVisualization = class(TInterfacedObject,
-    IAIMPExtensionEmbeddedVisualization)
+    IAIMPExtensionEmbeddedVisualization,
+    IAIMPUIPopupMenu)
   strict private
+    FR, FG, FB: Byte;
     FBarIndent: Integer;
     FBarHeight: Integer;
     FWidth, FHeight: Integer;
-  {$IFDEF MSWINDOWS}
-    FBrush: HBRUSH;
-  {$ENDIF}
+    FSettingGreen: IAIMPUIMenuItem;
+    FSettingRed: IAIMPUIMenuItem;
+    FSettingsMenu: IAIMPUIPopupMenu;
+    procedure SelectGreen;
+    procedure SelectRed;
   public
     // IAIMPExtensionEmbeddedVisualization
-    function GetFlags: Integer; stdcall;
+    function GetFlags: LongWord; stdcall;
     function GetMaxDisplaySize(out Width, Height: Integer): HRESULT; stdcall;
     function GetName(out S: IAIMPString): HRESULT; stdcall;
     // Initialization / Finalization
     function Initialize(Width, Height: Integer): HRESULT; stdcall;
     procedure Finalize; stdcall;
     // Basic functionality
-    procedure Click(X, Y: Integer; Button: Integer); stdcall;
+    procedure Action(X, Y, Action: Integer); stdcall;
     procedure Draw(DC: HCANVAS; Data: PAIMPVisualData); stdcall;
     procedure Resize(NewWidth, NewHeight: Integer); stdcall;
+    // Built-in menu
+    property SettingsMenu: IAIMPUIPopupMenu read FSettingsMenu implements IAIMPUIPopupMenu;
   end;
 
 implementation
@@ -87,12 +96,15 @@ end;
 
 { TVisualization }
 
-procedure TVisualization.Click(X, Y, Button: Integer);
+procedure TVisualization.Action(X, Y, Action: Integer);
 begin
   // do nothing
 end;
 
 procedure TVisualization.Draw(DC: HCANVAS; Data: PAIMPVisualData);
+{$IFDEF MSWINDOWS}
+var LBrush: HBRUSH;
+{$ENDIF}
 begin
   // --------------------------------------------
   // INDENT
@@ -106,11 +118,12 @@ begin
   // fill the background
   FillRect(DC, Rect(0, 0, FWidth, FHeight), GetStockObject(BLACK_BRUSH));
 
+  LBrush := CreateSolidBrush(RGB(FR, FG, FB));
   // draw left peak
-  FillRect(DC, Bounds(0, FBarIndent, Round(FWidth * Data^.Peaks[0]), FBarHeight), FBrush);
-
+  FillRect(DC, Bounds(0, FBarIndent, Round(FWidth * Data^.Peaks[0]), FBarHeight), LBrush);
   // draw right peak
-  FillRect(DC, Bounds(0, FBarIndent + FBarHeight + FBarIndent, Round(FWidth * Data^.Peaks[1]), FBarHeight), FBrush);
+  FillRect(DC, Bounds(0, FBarIndent + FBarHeight + FBarIndent, Round(FWidth * Data^.Peaks[1]), FBarHeight), LBrush);
+  DeleteObject(LBrush);
 
 {$ELSE}
 
@@ -120,12 +133,12 @@ begin
   cairo_fill(DC);
 
   // draw left peak
-  cairo_set_source_rgb(DC, 0, 1.0, 0); // Green
+  cairo_set_source_rgb(DC, FR / 255, FG / 255, FB / 255);
   cairo_rectangle(DC, 0, FBarIndent, FWidth * Data^.Peaks[0], FBarHeight);
   cairo_fill(DC);
 
   // draw right peak
-  cairo_set_source_rgb(DC, 0, 1.0, 0); // Green
+  cairo_set_source_rgb(DC, FR / 255, FG / 255, FB / 255);
   cairo_rectangle(DC, 0, FBarIndent + FBarHeight + FBarIndent, FWidth * Data^.Peaks[1], FBarHeight);
   cairo_fill(DC);
 
@@ -134,12 +147,12 @@ end;
 
 procedure TVisualization.Finalize;
 begin
-{$IFDEF MSWINDOWS}
-  DeleteObject(FBrush);
-{$ENDIF}
+  FSettingsMenu := nil;
+  FSettingGreen := nil;
+  FSettingRed := nil;
 end;
 
-function TVisualization.GetFlags: Integer;
+function TVisualization.GetFlags: LongWord;
 begin
   Result := 0; // this visualization uses peak data only
 end;
@@ -156,10 +169,33 @@ begin
 end;
 
 function TVisualization.Initialize(Width, Height: Integer): HRESULT;
+
+  function AddSetting(const ACaption: string; AEvent: TThreadMethod): IAIMPUIMenuItem;
+  begin
+    CheckResult(FSettingsMenu.Add(nil, Result));
+    PropListSetObj(Result, AIMP_MENUITEM_PROPID_EVENT, uiWrap(AEvent));
+    PropListSetStr(Result, AIMP_MENUITEM_PROPID_CAPTION, ACaption);
+    PropListSetInt32(Result, AIMP_MENUITEM_PROPID_STYLE, AIMP_MENUITEM_STYLE_RADIOBOX);
+  end;
+
+var
+  LGui: IAIMPServiceUI;
 begin
-{$IFDEF MSWINDOWS}
-  FBrush := CreateSolidBrush(RGB(0, 255, 0)); // Green
-{$ENDIF}
+  if CoreGetService(IAIMPServiceUI, LGui) then
+  begin
+    if Succeeded(LGui.CreateObject(nil, nil, IAIMPUIPopupMenu, FSettingsMenu)) then
+    begin
+      FSettingGreen := AddSetting('Green', SelectGreen);
+      FSettingRed := AddSetting('Red', SelectRed);
+    end
+    else
+    begin
+      FSettingsMenu := nil;
+      FSettingGreen := nil;
+      FSettingRed := nil;
+    end;
+  end;
+  SelectGreen;
   Resize(Width, Height);
   Result := S_OK;
 end;
@@ -177,6 +213,26 @@ begin
   FWidth := NewWidth;
   FBarIndent := (NewHeight div 8);
   FBarHeight := (FHeight - 3 * FBarIndent) div 2;
+end;
+
+procedure TVisualization.SelectGreen;
+begin
+  if FSettingGreen <> nil then
+    PropListSetBool(FSettingGreen, AIMP_MENUITEM_PROPID_CHECKED, True);
+
+  FR := 0;
+  FG := 255;
+  FB := 0;
+end;
+
+procedure TVisualization.SelectRed;
+begin
+  if FSettingRed <> nil then
+    PropListSetBool(FSettingRed, AIMP_MENUITEM_PROPID_CHECKED, True);
+
+  FR := 255;
+  FG := 0;
+  FB := 0;
 end;
 
 end.

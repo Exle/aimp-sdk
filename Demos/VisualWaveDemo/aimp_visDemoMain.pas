@@ -45,14 +45,14 @@ type
     procedure DrawWave(DC: HCANVAS; const Wave: TAIMPVisualDataWaveform; const Area: TRect);
   public
     // IAIMPExtensionEmbeddedVisualization
-    function GetFlags: Integer; stdcall;
+    function GetFlags: LongWord; stdcall;
     function GetMaxDisplaySize(out Width, Height: Integer): HRESULT; stdcall;
     function GetName(out S: IAIMPString): HRESULT; stdcall;
     // Initialization / Finalization
     function Initialize(Width, Height: Integer): HRESULT; stdcall;
     procedure Finalize; stdcall;
     // Basic functionality
-    procedure Click(X, Y: Integer; Button: Integer); stdcall;
+    procedure Action(X, Y: Integer; Action: Integer); stdcall;
     procedure Draw(DC: HCANVAS; Data: PAIMPVisualData); stdcall;
     procedure Resize(NewWidth, NewHeight: Integer); stdcall;
   end;
@@ -86,7 +86,7 @@ end;
 
 { TVisualization }
 
-procedure TVisualization.Click(X, Y, Button: Integer);
+procedure TVisualization.Action(X, Y, Action: Integer);
 begin
   // do nothing
 end;
@@ -154,7 +154,7 @@ begin
 {$ENDIF}
 end;
 
-function TVisualization.GetFlags: Integer;
+function TVisualization.GetFlags: LongWord;
 begin
   Result := AIMP_VISUAL_FLAGS_RQD_DATA_WAVEFORM; // this visualization requires wave data
 end;

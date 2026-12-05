@@ -253,7 +253,6 @@ type
     function IndexOf(Obj: IUnknown): Integer; stdcall;
   end; // v6.00
 
-
   { IAIMPProgressCallback }
 
   IAIMPProgressCallback = interface(IUnknown)

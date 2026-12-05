@@ -46,6 +46,9 @@ const
   SID_IAIMPPlaylistQueue2 = '{41494D50-506C-7351-7565-756532000000}';
   IID_IAIMPPlaylistQueue2: TGUID = SID_IAIMPPlaylistQueue2;
 
+  SID_IAIMPPlaylistQueue3 = '{41494D50-506C-7351-7565-756533000000}';
+  IID_IAIMPPlaylistQueue3: TGUID = SID_IAIMPPlaylistQueue3;
+
   SID_IAIMPPlaylistQueueListener = '{41494D50-506C-7351-7565-75654C737400}';
   IID_IAIMPPlaylistQueueListener: TGUID = SID_IAIMPPlaylistQueueListener;
 
@@ -362,13 +365,22 @@ type
   IAIMPPlaylistQueue2 = interface(IAIMPPlaylistQueue)
   [SID_IAIMPPlaylistQueue2]
     // Listener
-    function ListenerAdd(AListener: IAIMPPlaylistQueueListener): HRESULT; stdcall;
-    function ListenerRemove(AListener: IAIMPPlaylistQueueListener): HRESULT; stdcall;
+    function ListenerAdd(Listener: IAIMPPlaylistQueueListener): HRESULT; stdcall;
+    function ListenerRemove(Listener: IAIMPPlaylistQueueListener): HRESULT; stdcall;
   end;
 
-//----------------------------------------------------------------------------------------------------------------------
+  { IAIMPPlaylistQueue3 }
+
+  IAIMPPlaylistQueue3 = interface(IAIMPPlaylistQueue2) // v6.00
+  [SID_IAIMPPlaylistQueue3]
+    function Clear: HRESULT; stdcall;
+    function Load(Source: IAIMPConfig; SourceSection: IAIMPString): HRESULT; stdcall;
+    function Save(Target: IAIMPConfig; TargetSection: IAIMPString): HRESULT; stdcall;
+  end;
+
+//------------------------------------------------------------------------------
 // Extensions
-//----------------------------------------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
   { IAIMPExtensionPlaylistShuffler }
 

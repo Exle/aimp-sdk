@@ -923,7 +923,7 @@ type
     MinWidth: Integer;
     constructor Create(AMinWidth, AMinHeight, AMaxWidth, AMaxHeight: Integer); overload;
     constructor CreateMaxSize(AMaxWidth, AMaxHeight: Integer); overload;
-    constructor CreateMinSize(AMinWidth, AMinHeight: Integer); overload;
+    constructor CreateMinSize(AMinWidth, AMinHeight: Integer; CBuilderSux: Integer = 0); overload;
   end;
 
   { IAIMPUIControl }
@@ -1747,14 +1747,17 @@ begin
   MinWidth := AMinWidth;
 end;
 
-constructor TAIMPUIControlPlacementConstraints.CreateMaxSize(AMaxWidth, AMaxHeight: Integer);
+constructor TAIMPUIControlPlacementConstraints.CreateMaxSize(
+  AMaxWidth, AMaxHeight: Integer);
 begin
   Create(0, 0, AMaxWidth, AMaxHeight);
 end;
 
-constructor TAIMPUIControlPlacementConstraints.CreateMinSize(AMinWidth, AMinHeight: Integer);
+constructor TAIMPUIControlPlacementConstraints.CreateMinSize(
+  AMinWidth, AMinHeight: Integer; CBuilderSux: Integer = 0);
 begin
   Create(AMinWidth, AMinHeight, 0, 0);
 end;
 
 end.
+
