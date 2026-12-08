@@ -290,7 +290,7 @@ class IAIMPPlaylistQueue2: public IAIMPPlaylistQueue
 
 /* IAIMPPlaylistQueue3 */
 
-class IAIMPPlaylistQueue3: public IAIMPPlaylistQueue
+class IAIMPPlaylistQueue3: public IAIMPPlaylistQueue2
 {
 	public:
 		virtual HRESULT WINAPI Clear() = 0;

@@ -97,6 +97,7 @@ const
   AIMP_PLAYER_PROPID_MANUALSWITCHING_FADEIN               = 22; // msec
   AIMP_PLAYER_PROPID_MANUALSWITCHING_FADEOUT              = 23; // msec
   AIMP_PLAYER_PROPID_OUTPUT                               = 30; // IAIMPString or IAIMPObjectList
+  AIMP_PLAYER_PROPID_OUTPUT_MODE                          = 31; // v6.0 Output parameters as IAIMPString
 
   // IAIMPServicePlayer.GetState
   AIMP_PLAYER_STATE_STOPPED = 0;

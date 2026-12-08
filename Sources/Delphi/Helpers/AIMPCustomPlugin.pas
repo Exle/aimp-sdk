@@ -37,9 +37,6 @@ type
 
 implementation
 
-uses
-  SysUtils, apiMUI;
-
 { TAIMPCustomPlugin }
 
 procedure TAIMPCustomPlugin.Finalize;
