@@ -300,7 +300,7 @@ const
 
   // Param1: AIMP_MSG_PROPVALUE_GET / AIMP_MSG_PROPVALUE_SET
   // Param2: Pointer to Single (32-bit floating point value) variable
-  //          [1.0 .. 4.0], Default: 1.0 (switched off)
+  //          [1.0 .. 5.0], Default: 1.0 (switched off)
   AIMP_MSG_PROPERTY_ENHANCER = AIMP_MSG_PROPERTY_BASE + 6;
 
   // Param1: AIMP_MSG_PROPVALUE_GET / AIMP_MSG_PROPVALUE_SET
@@ -315,17 +315,17 @@ const
 
   // Param1: AIMP_MSG_PROPVALUE_GET / AIMP_MSG_PROPVALUE_SET
   // Param2: Pointer to Single (32-bit floating point value) variable
-  //          [-10.0 .. +10.0], Default: 0.0 (switched off)
+  //          [-12.0 .. +12.0], Default: 0.0 (switched off)
   AIMP_MSG_PROPERTY_PITCH = AIMP_MSG_PROPERTY_BASE + 9;
 
   // Param1: AIMP_MSG_PROPVALUE_GET / AIMP_MSG_PROPVALUE_SET
   // Param2: Pointer to Single (32-bit floating point value) variable
-  //          [0.5 .. 1.5], Default: 1.0 (switched off)
+  //          [0.5 .. 3.0], Default: 1.0 (switched off)
   AIMP_MSG_PROPERTY_SPEED = AIMP_MSG_PROPERTY_BASE + 10;
 
   // Param1: AIMP_MSG_PROPVALUE_GET / AIMP_MSG_PROPVALUE_SET
   // Param2: Pointer to Single (32-bit floating point value) variable
-  //          [0.8 .. 1.5], Default: 1.0 (switched off)
+  //          [0.5 .. 3.0], Default: 1.0 (switched off)
   AIMP_MSG_PROPERTY_TEMPO = AIMP_MSG_PROPERTY_BASE + 11;
 
   // Param1: AIMP_MSG_PROPVALUE_GET / AIMP_MSG_PROPVALUE_SET

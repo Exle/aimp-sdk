@@ -37,6 +37,7 @@ static const GUID IID_IAIMPServiceFileFormats = {0x41494D50, 0x5372, 0x7646, 0x6
 static const GUID IID_IAIMPServiceFileInfo = {0x41494D50, 0x5372, 0x7646, 0x69, 0x6C, 0x65, 0x49, 0x6E, 0x66, 0x6F, 0x00};
 static const GUID IID_IAIMPServiceFileInfoFormatter = {0x41494D50, 0x5372, 0x7646, 0x6C, 0x49, 0x6E, 0x66, 0x46, 0x6D, 0x74, 0x00};
 static const GUID IID_IAIMPServiceFileInfoFormatterUtils = {0x41494D50, 0x5372, 0x7646, 0x6C, 0x49, 0x6E, 0x66, 0x46, 0x6D, 0x74, 0x55};
+static const GUID IID_IAIMPServiceFileInfoFormatterUtils2 = {0x41494D50, 0x5372, 0x7646, 0x6C, 0x49, 0x6E, 0x66, 0x46, 0x6D, 0x74, 0x75};
 static const GUID IID_IAIMPServiceFileManager = {0x41494D50, 0x5372, 0x7646, 0x69, 0x6C, 0x65, 0x4D, 0x61, 0x6E, 0x00, 0x00};
 static const GUID IID_IAIMPServiceFileStreaming = {0x41494D50, 0x5372, 0x7646, 0x69, 0x6C, 0x65, 0x53, 0x74, 0x72, 0x6D, 0x00};
 static const GUID IID_IAIMPServiceFileSystems = {0x41494D50, 0x5372, 0x7646, 0x53, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
@@ -337,6 +338,18 @@ class IAIMPServiceFileInfoFormatterUtils: public IUnknown
 {
 	public:
 		virtual HRESULT WINAPI ShowMacrosLegend(RECT ScreenTarget, INT32 ID, IUnknown *EventsHandler) = 0;
+};
+
+/* IAIMPServiceFileInfoFormatterUtils2 */
+
+typedef void (WINAPI TAIMPServiceFileInfoFormatterEnumMacrosCallback)(
+  IAIMPString *Name, IAIMPString *Description, INT32 GroupID, IUnknown* Reserved, void* UserData);
+
+class IAIMPServiceFileInfoFormatterUtils2: public IAIMPServiceFileInfoFormatterUtils
+{
+	public:
+		virtual HRESULT WINAPI GetMacros(INT32 ID, void* UserData,
+		   TAIMPServiceFileInfoFormatterEnumMacrosCallback* Callback) = 0;
 };
 
 /* IAIMPServiceFileStreaming */

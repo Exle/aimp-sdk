@@ -182,12 +182,36 @@ function ModifiersToShiftState(Modifiers: Word): TShiftState;
 function uiCreateAction(const ID: string; const Event: IUnknown): IAIMPAction; overload;
 function uiCreateAction(const ID, Name, Group: string; const Event: IUnknown): IAIMPAction; overload;
 function uiCreateAction(const Name, Group: string; const Event: IUnknown): IAIMPAction; overload;
+
 function uiMakeActionId(const PluginName, ActionName: string): string;
+function uiMakeId(const PluginName, ObjTypePrefix, ObjName: string): string;
+function uiMakeMenuItemId(const PluginName, MenuItemName: string): string;
+
 function uiMessageBox(AOwner: IAIMPUIForm; const AMessage: IAIMPString; AFlags: Cardinal): Integer; overload;
 function uiMessageBox(AOwnerWnd: HWND; const ACaption, AMessage: IAIMPString; AFlags: Cardinal): Integer; overload;
+
+function uiProgressDialogStart(const AOwner: IAIMPUIForm{nullable};
+  const ACaption, AMessage: string; ACount: Int64;
+  const AOnCanceled: TThreadMethod = nil): IAIMPUIProgressDialog;
+procedure uiProgressDialogUpdate(const ADialog: IAIMPUIProgressDialog;
+  const AMessage: string; AProgress, ACount: Int64); overload;
+procedure uiProgressDialogUpdate(const ADialog: IAIMPUIProgressDialog;
+  AProgress, ACount: Int64); overload;
+procedure uiProgressDialogFinish(var ADialog: IAIMPUIProgressDialog);
+
 function uiWrap(AEvent: TThreadMethod; AMasterAdapter: IUnknown = nil): IUnknown; overload;
 function uiWrap(AEvent: TAIMPUINotifyEvent; AMasterAdapter: IUnknown = nil): IUnknown; overload;
 implementation
+
+type
+  TAIMPUIProgressDialogCancelAdapter = class(TInterfacedObjectEx, IAIMPUIProgressDialogEvents)
+  strict private
+    FOnCanceled: TThreadMethod;
+    // IAIMPUIProgressDialogEvents
+    procedure OnCanceled; stdcall;
+  public
+    constructor Create(AOnCanceled: TThreadMethod);
+  end;
 
 function ModifiersToShiftState(Modifiers: Word): TShiftState;
 begin
@@ -223,9 +247,23 @@ end;
 
 function uiMakeActionId(const PluginName, ActionName: string): string;
 begin
-  Result := Format('aimp.%s.action.%s', [
-    StringReplace(LowerCase(PluginName), ' ', '_', [rfReplaceAll]),
-    StringReplace(LowerCase(ActionName), ' ', '_', [rfReplaceAll])]);
+  Result := uiMakeId(PluginName, 'action', ActionName)
+end;
+
+function uiMakeId(const PluginName, ObjTypePrefix, ObjName: string): string;
+
+  function Clean(const S: string): string;
+  begin
+    Result := StringReplace(LowerCase(S), ' ', '_', [rfReplaceAll])
+  end;
+
+begin
+  Result := Format('aimp.%s.%s.%s', [Clean(PluginName), Clean(ObjTypePrefix), Clean(ObjName)]);
+end;
+
+function uiMakeMenuItemId(const PluginName, MenuItemName: string): string;
+begin
+  Result := uiMakeId(PluginName, 'menuitem', MenuItemName);
 end;
 
 function uiMessageBox(AOwner: IAIMPUIForm; const AMessage: IAIMPString; AFlags: Cardinal): Integer;
@@ -243,6 +281,52 @@ begin
   Result := 0;
   if CoreGetService(IAIMPUIMessageDialog, LService) then
     Result := LService.Execute(AOwnerWnd, ACaption, AMessage, AFlags);
+end;
+
+procedure uiProgressDialogFinish(var ADialog: IAIMPUIProgressDialog);
+begin
+  if ADialog <> nil then
+    ADialog.Finished;
+  ADialog := nil;
+end;
+
+function uiProgressDialogStart(const AOwner: IAIMPUIForm{nullable};
+  const ACaption, AMessage: string; ACount: Int64;
+  const AOnCanceled: TThreadMethod = nil): IAIMPUIProgressDialog;
+var
+  LEvents: IUnknown;
+  LService: IAIMPServiceUI;
+begin
+  Result := nil;
+  if CoreGetService(IAIMPServiceUI, LService) then
+  begin
+    LEvents := nil;
+    if Assigned(AOnCanceled) then
+      LEvents := TAIMPUIProgressDialogCancelAdapter.Create(AOnCanceled);
+    if Succeeded(LService.CreateObject(AOwner, LEvents, IAIMPUIProgressDialog, Result)) then
+    begin
+      Result.SetValueAsObject(AIMPUI_PROGRESSDLG_PROPID_CAPTION, MakeString(ACaption));
+      Result.SetValueAsObject(AIMPUI_PROGRESSDLG_PROPID_MESSAGE, MakeString(AMessage));
+      Result.Started;
+      Result.Progress(0, ACount);
+    end;
+  end;
+end;
+
+procedure uiProgressDialogUpdate(const ADialog: IAIMPUIProgressDialog;
+  const AMessage: string; AProgress, ACount: Int64);
+begin
+  if ADialog <> nil then
+  begin
+    ADialog.SetValueAsObject(AIMPUI_PROGRESSDLG_PROPID_MESSAGE, MakeString(AMessage));
+    ADialog.Progress(AProgress, ACount);
+  end;
+end;
+
+procedure uiProgressDialogUpdate(const ADialog: IAIMPUIProgressDialog; AProgress, ACount: Int64);
+begin
+  if ADialog <> nil then
+    ADialog.Progress(AProgress, ACount);
 end;
 
 function uiWrap(AEvent: TThreadMethod; AMasterAdapter: IUnknown = nil): IUnknown;
@@ -289,8 +373,11 @@ end;
 
 { TAIMPUIKeyboardEventsAdapter }
 
-constructor TAIMPUIKeyboardEventsAdapter.Create(AEnterEvent, AExitEvent: TAIMPUINotifyEvent;
-  AKeyDownEvent, AKeyUpEvent: TAIMPUIKeyEvent; AKeyPressEvent: TAIMPUIKeyPressEvent; AMasterAdapter: IUnknown = nil);
+constructor TAIMPUIKeyboardEventsAdapter.Create(
+  AEnterEvent, AExitEvent: TAIMPUINotifyEvent;
+  AKeyDownEvent, AKeyUpEvent: TAIMPUIKeyEvent;
+  AKeyPressEvent: TAIMPUIKeyPressEvent;
+  AMasterAdapter: IUnknown = nil);
 begin
   inherited Create(AMasterAdapter);
   FOnEnter := AEnterEvent;
@@ -300,31 +387,31 @@ begin
   FOnKeyUp := AKeyUpEvent;
 end;
 
-procedure TAIMPUIKeyboardEventsAdapter.OnEnter(Sender: IInterface);
+procedure TAIMPUIKeyboardEventsAdapter.OnEnter(Sender: IUnknown);
 begin
   if Assigned(FOnEnter) then
     FOnEnter(Sender);
 end;
 
-procedure TAIMPUIKeyboardEventsAdapter.OnExit(Sender: IInterface);
+procedure TAIMPUIKeyboardEventsAdapter.OnExit(Sender: IUnknown);
 begin
   if Assigned(FOnExit) then
     FOnExit(Sender);
 end;
 
-procedure TAIMPUIKeyboardEventsAdapter.OnKeyDown(Sender: IInterface; var Key: Word; Modifiers: Word);
+procedure TAIMPUIKeyboardEventsAdapter.OnKeyDown(Sender: IUnknown; var Key: Word; Modifiers: Word);
 begin
   if Assigned(FOnKeyDown) then
     FOnKeyDown(Sender, Key, ModifiersToShiftState(Modifiers));
 end;
 
-procedure TAIMPUIKeyboardEventsAdapter.OnKeyPress(Sender: IInterface; var Key: WideChar);
+procedure TAIMPUIKeyboardEventsAdapter.OnKeyPress(Sender: IUnknown; var Key: WideChar);
 begin
   if Assigned(FOnKeyPress) then
     FOnKeyPress(Sender, Key);
 end;
 
-procedure TAIMPUIKeyboardEventsAdapter.OnKeyUp(Sender: IInterface; var Key: Word; Modifiers: Word);
+procedure TAIMPUIKeyboardEventsAdapter.OnKeyUp(Sender: IUnknown; var Key: Word; Modifiers: Word);
 begin
   if Assigned(FOnKeyUp) then
     FOnKeyUp(Sender, Key, ModifiersToShiftState(Modifiers));
@@ -346,33 +433,33 @@ begin
 end;
 
 procedure TAIMPUIMouseEventsAdapter.OnMouseDoubleClick(
-  Sender: IInterface; Button: TAIMPUIMouseButton; X, Y: Integer; Modifiers: Word);
+  Sender: IUnknown; Button: TAIMPUIMouseButton; X, Y: Integer; Modifiers: Word);
 begin
   if Assigned(FOnMouseDblClick) then
     FOnMouseDblClick(Sender, Button, ModifiersToShiftState(Modifiers), X, Y);
 end;
 
 procedure TAIMPUIMouseEventsAdapter.OnMouseDown(
-  Sender: IInterface; Button: TAIMPUIMouseButton; X, Y: Integer; Modifiers: Word);
+  Sender: IUnknown; Button: TAIMPUIMouseButton; X, Y: Integer; Modifiers: Word);
 begin
   if Assigned(FOnMouseDown) then
     FOnMouseDown(Sender, Button, ModifiersToShiftState(Modifiers), X, Y);
 end;
 
-procedure TAIMPUIMouseEventsAdapter.OnMouseLeave(Sender: IInterface);
+procedure TAIMPUIMouseEventsAdapter.OnMouseLeave(Sender: IUnknown);
 begin
   if Assigned(FOnMouseLeave) then
     FOnMouseLeave(Sender);
 end;
 
-procedure TAIMPUIMouseEventsAdapter.OnMouseMove(Sender: IInterface; X, Y: Integer; Modifiers: Word);
+procedure TAIMPUIMouseEventsAdapter.OnMouseMove(Sender: IUnknown; X, Y: Integer; Modifiers: Word);
 begin
   if Assigned(FOnMouseMove) then
     FOnMouseMove(Sender, ModifiersToShiftState(Modifiers), X, Y);
 end;
 
 procedure TAIMPUIMouseEventsAdapter.OnMouseUp(
-  Sender: IInterface; Button: TAIMPUIMouseButton; X, Y: Integer; Modifiers: Word);
+  Sender: IUnknown; Button: TAIMPUIMouseButton; X, Y: Integer; Modifiers: Word);
 begin
   if Assigned(FOnMouseUp) then
     FOnMouseUp(Sender, Button, ModifiersToShiftState(Modifiers), X, Y);
@@ -388,7 +475,7 @@ begin
 end;
 
 function TAIMPUIMouseWheelEventAdapter.OnMouseWheel(
-  Sender: IInterface; WheelDelta, X, Y: Integer; Modifiers: Word): LongBool;
+  Sender: IUnknown; WheelDelta, X, Y: Integer; Modifiers: Word): LongBool;
 begin
   Result := False;
   if Assigned(FOnMouseWheel) then
@@ -463,18 +550,18 @@ begin
   FEvent := AEvent;
 end;
 
-procedure TAIMPUINotifyEventAdapter.OnExecute(Data: IInterface);
+procedure TAIMPUINotifyEventAdapter.OnExecute(Data: IUnknown);
 begin
   OnChanged(Data);
 end;
 
-constructor TAIMPUINotifyEventAdapter.Create(AEvent: TThreadMethod; AMasterAdapter: IInterface);
+constructor TAIMPUINotifyEventAdapter.Create(AEvent: TThreadMethod; AMasterAdapter: IUnknown);
 begin
   inherited Create(AMasterAdapter);
   FEvent2 := AEvent;
 end;
 
-procedure TAIMPUINotifyEventAdapter.OnChanged(Sender: IInterface);
+procedure TAIMPUINotifyEventAdapter.OnChanged(Sender: IUnknown);
 begin
   if Assigned(FEvent)  then FEvent(Sender);
   if Assigned(FEvent2) then FEvent2();
@@ -483,17 +570,30 @@ end;
 { TAIMPUIContextPopupAdapter }
 
 constructor TAIMPUIContextPopupAdapter.Create(
-  AEvent: TAIMPUINotifyEvent; AMasterAdapter: IInterface);
+  AEvent: TAIMPUINotifyEvent; AMasterAdapter: IUnknown);
 begin
   inherited Create(AMasterAdapter);
   FEvent := AEvent;
 end;
 
 function TAIMPUIContextPopupAdapter.OnContextPopup(
-  Sender: IInterface; X, Y: Integer): LongBool;
+  Sender: IUnknown; X, Y: Integer): LongBool;
 begin
   FEvent(Sender);
   Result := False;
+end;
+
+{ TAIMPUIProgressDialogCancelAdapter }
+
+constructor TAIMPUIProgressDialogCancelAdapter.Create(AOnCanceled: TThreadMethod);
+begin
+  inherited Create;
+  FOnCanceled := AOnCanceled;
+end;
+
+procedure TAIMPUIProgressDialogCancelAdapter.OnCanceled;
+begin
+  if Assigned(FOnCanceled) then FOnCanceled();
 end;
 
 end.

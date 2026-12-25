@@ -61,6 +61,9 @@ const
   SID_IAIMPServiceFileInfoFormatterUtils = '{41494D50-5372-7646-6C49-6E66466D7455}';
   IID_IAIMPServiceFileInfoFormatterUtils: TGUID = SID_IAIMPServiceFileInfoFormatterUtils;
 
+  SID_IAIMPServiceFileInfoFormatterUtils2 = '{41494D50-5372-7646-6C49-6E66466D7475}';
+  IID_IAIMPServiceFileInfoFormatterUtils2: TGUID = SID_IAIMPServiceFileInfoFormatterUtils2;
+
   SID_IAIMPServiceFileStreaming = '{41494D50-5372-7646-696C-655374726D00}';
   IID_IAIMPServiceFileStreaming: TGUID = SID_IAIMPServiceFileStreaming;
 
@@ -377,6 +380,17 @@ type
   IAIMPServiceFileInfoFormatterUtils = interface
   [SID_IAIMPServiceFileInfoFormatterUtils]
     function ShowMacrosLegend(ScreenTarget: TRect; ID: Integer; EventsHandler: IUnknown): HRESULT; stdcall;
+  end;
+
+  { IAIMPServiceFileInfoFormatterUtils2 }
+
+  TAIMPServiceFileInfoFormatterEnumMacrosCallback = procedure
+    (Name, Description: IAIMPString; GroupId: Integer; Reserved: IUnknown; UserData: Pointer); stdcall;
+
+  IAIMPServiceFileInfoFormatterUtils2 = interface(IAIMPServiceFileInfoFormatterUtils) // v6.0 RC3
+  [SID_IAIMPServiceFileInfoFormatterUtils2]
+    function GetMacros(ID: Integer; UserData: Pointer;
+      Callback: TAIMPServiceFileInfoFormatterEnumMacrosCallback): HRESULT; stdcall;
   end;
 
   { IAIMPServiceFileStreaming }
